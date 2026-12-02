@@ -1,0 +1,31 @@
+{
+  "name": "api-prisma",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "jest src/tests/ValidarProduto.test.js src/tests/validarUsuario.test.js src/tests/produtoRollback.test.js src/tests/usuarioRollback.test.js src/tests/produtoController.test.js src/tests/usuarioController.test.js src/tests/server.test.js src/tests/prisma.test.js --runInBand",
+    "test:all": "jest --runInBand",
+    "test:unit": "jest src/tests/ValidarProduto.test.js src/tests/validarUsuario.test.js",
+    "test:clean": "jest src/tests/produto.test.js src/tests/usuario.test.js --runInBand",
+    "test:rollback": "jest src/tests/produtoRollback.test.js src/tests/usuarioRollback.test.js --runInBand",
+    "dev": "npx nodemon src/server.js",
+    "prisma": "prisma"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2",
+    "nodemon": "^3.1.14",
+    "prisma": "^6.19.3",
+    "supertest": "^7.3.1"
+  }
+}

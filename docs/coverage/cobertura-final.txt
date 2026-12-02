@@ -1,0 +1,28 @@
+
+> api-prisma@1.0.0 test
+> jest src/tests/ValidarProduto.test.js src/tests/validarUsuario.test.js src/tests/produtoRollback.test.js src/tests/usuarioRollback.test.js src/tests/produtoController.test.js src/tests/usuarioController.test.js src/tests/server.test.js src/tests/prisma.test.js --runInBand --coverage
+
+-----------------------|---------|----------|---------|---------|-------------------
+File                   | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-----------------------|---------|----------|---------|---------|-------------------
+All files              |     100 |      100 |     100 |     100 |                   
+ src                   |     100 |      100 |     100 |     100 |                   
+  server.js            |     100 |      100 |     100 |     100 |                   
+ src/config            |     100 |      100 |     100 |     100 |                   
+  prisma.js            |     100 |      100 |     100 |     100 |                   
+ src/controllers       |     100 |      100 |     100 |     100 |                   
+  ProdutoController.js |     100 |      100 |     100 |     100 |                   
+  UsuarioController.js |     100 |      100 |     100 |     100 |                   
+ src/routers           |     100 |      100 |     100 |     100 |                   
+  ProdutosRoutes.js    |     100 |      100 |     100 |     100 |                   
+  UsuarioRoutes.js     |     100 |      100 |     100 |     100 |                   
+ src/utils             |     100 |      100 |     100 |     100 |                   
+  validarProduto.js    |     100 |      100 |     100 |     100 |                   
+  validarUsuario.js    |     100 |      100 |     100 |     100 |                   
+-----------------------|---------|----------|---------|---------|-------------------
+
+Test Suites: 8 passed, 8 total
+Tests:       79 passed, 79 total
+Snapshots:   0 total
+Time:        3.902 s, estimated 7 s
+Ran all test suites matching src/tests/ValidarProduto.test.js|src/tests/validarUsuario.test.js|src/tests/produtoRollback.test.js|src/tests/usuarioRollback.test.js|src/tests/produtoController.test.js|src/tests/usuarioController.test.js|src/tests/server.test.js|src/tests/prisma.test.js.
