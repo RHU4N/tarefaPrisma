@@ -1,6 +1,6 @@
 # Alterações no código
 
-O patch compara a tag `coverage-before` ao commit que adicionou os testes. Os controllers de Produto e Usuário, o servidor Express, a configuração Prisma, as rotas e os validadores foram preservados. A evolução foi obtida com testes novos e a inclusão deles no script padrão.
+O patch compara a tag `coverage-before` à versão final dos testes e do `package.json`. Os controllers de Produto e Usuário, o servidor Express, a configuração Prisma, as rotas e os validadores foram preservados. A evolução foi obtida com testes novos e a inclusão deles no script padrão.
 
 ## Seleção de suítes
 
@@ -14,6 +14,14 @@ Depois, o [package.json](depois/package.json) passou a executar também as quatr
 
 ```json
 "test": "jest src/tests/ValidarProduto.test.js src/tests/validarUsuario.test.js src/tests/produtoRollback.test.js src/tests/usuarioRollback.test.js src/tests/produtoController.test.js src/tests/usuarioController.test.js src/tests/server.test.js src/tests/prisma.test.js --runInBand"
+```
+
+Os argumentos do script são padrões de caminho. Com as cópias de código em `docs/coverage/depois/`, o Jest também encontrava quatro arquivos de evidência com os mesmos sufixos. Os imports relativos ao código da aplicação falharam nessas cópias. A configuração abaixo mantém o filtro padrão de `node_modules` e restringe a descoberta das suítes nos arquivos de evidência. A instrumentação da cobertura continua com a configuração padrão.
+
+```json
+"jest": {
+  "testPathIgnorePatterns": ["/node_modules/", "<rootDir>/docs/coverage/"]
+}
 ```
 
 ## Suítes adicionadas

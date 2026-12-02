@@ -1,5 +1,5 @@
 diff --git a/package.json b/package.json
-index 28f0892..305fa7d 100644
+index 28f0892..c0f8c1b 100644
 --- a/package.json
 +++ b/package.json
 @@ -4,7 +4,7 @@
@@ -11,6 +11,16 @@ index 28f0892..305fa7d 100644
      "test:all": "jest --runInBand",
      "test:unit": "jest src/tests/ValidarProduto.test.js src/tests/validarUsuario.test.js",
      "test:clean": "jest src/tests/produto.test.js src/tests/usuario.test.js --runInBand",
+@@ -12,6 +12,9 @@
+     "dev": "npx nodemon src/server.js",
+     "prisma": "prisma"
+   },
++  "jest": {
++    "testPathIgnorePatterns": ["/node_modules/", "<rootDir>/docs/coverage/"]
++  },
+   "keywords": [],
+   "author": "",
+   "license": "ISC",
 diff --git a/src/tests/prisma.test.js b/src/tests/prisma.test.js
 new file mode 100644
 index 0000000..3f59363

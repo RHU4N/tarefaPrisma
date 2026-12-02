@@ -13,10 +13,12 @@
 |---|---:|---:|---:|---:|---:|
 | Registro original no Word | 4/4 | 40 | 0 | 40 | 11,584 s |
 | [Inicial reproduzida](cobertura-inicial.txt) | 4/4 | 40 | 0 | 40 | 5,36 s |
-| [Final](cobertura-final.txt) | 8/8 | 79 | 0 | 79 | 3,902 s |
-| [Repetição final](cobertura-estabilidade.txt) | 8/8 | 79 | 0 | 79 | 3,382 s |
+| [Final](cobertura-final.txt) | 8/8 | 79 | 0 | 79 | 5,292 s |
+| [Repetição final](cobertura-estabilidade.txt) | 8/8 | 79 | 0 | 79 | 3,419 s |
 
 As duas execuções finais tiveram os mesmos percentuais por arquivo. A medição inicial coincide com o registro do Word em cobertura e contagem de testes. Seu tempo foi 6,224 s menor. As condições da execução do Word, como o estado do cache do Jest, a carga da máquina e a latência do banco, não estão disponíveis para atribuir a diferença. Os tempos descrevem cada execução e não constituem uma medição de desempenho.
+
+Após a publicação das evidências, uma execução reproduzida mostrou 100% de cobertura, 79 testes aprovados e 6 reprovados em 4 suítes extras. O Jest descobria as cópias em `docs/coverage/depois/`, cujos imports relativos falhavam. As medições finais acima foram refeitas com os arquivos de evidência presentes e com a descoberta corrigida. As oito suítes reais foram executadas integralmente.
 
 ## Resultados por arquivo
 
@@ -46,7 +48,7 @@ A indicação `5–29` em `prisma.js` inclui ramos parciais, mesmo com 100% na m
 
 ## Configuração e dados
 
-- Referência inicial medida em `2490bdf777a5c65286f62ec7b774700eac57d3db`, com a tag `coverage-before`. Testes finais implementados em `ca9354744a836b60f7d7f02c1b29b3f8809efd35`.
+- Referência inicial medida em `2490bdf777a5c65286f62ec7b774700eac57d3db`, com a tag `coverage-before`. Nova seleção de suítes na branch `test/improve-coverage`, com descoberta restrita aos testes reais de acordo com o `package.json`.
 - Windows, Node.js 24.15.0, npm 11.12.1, Jest 30.5.2, Babel/Istanbul (`babel-plugin-istanbul` 8.0.0), Prisma CLI e Prisma Client 6.19.3, Supertest 7.3.1, Express 5.2.1 e MySQL 8.0.46.
-- Comando `npm test -- --coverage` nas três execuções. Jest com ambiente `node`, transformação `babel-jest`, provedor `babel`, execução serial via `--runInBand`, `collectCoverageFrom: []` e relatórios padrão `json`, `text`, `lcov` e `clover`. A seleção padrão passou de quatro para oito suítes. Os oito arquivos de aplicação e os denominadores instrumentados permaneceram iguais.
-- `NODE_ENV=test` e `DATABASE_URL_TEST` direcionados a um schema MySQL criado para estas medições, distinto tanto do principal quanto do schema de teste habitual. O schema recebeu as tabelas definidas pelas migrations e um registro sintético por tabela. Antes e depois de cada execução, uma consulta pelo Prisma comparou todos os campos dos registros ordenados por ID. As três comparações foram idênticas. Os testes de restauração preexistente de `PUT` e `DELETE` foram exercitados nas duas tabelas. Contadores de `AUTO_INCREMENT` podem avançar durante rollbacks.
+- Comando `npm test -- --coverage` nas três execuções da tabela. Jest com ambiente `node`, transformação `babel-jest`, provedor `babel`, execução serial via `--runInBand`, `collectCoverageFrom: []` e relatórios padrão `json`, `text`, `lcov` e `clover`. A seleção padrão passou de quatro para oito suítes. Na versão final, `testPathIgnorePatterns` desativa a descoberta das cópias em `docs/coverage/`. Os oito arquivos de aplicação e os denominadores instrumentados permaneceram iguais.
+- `NODE_ENV=test` e `DATABASE_URL_TEST` direcionados a schemas MySQL dedicados às medições, distintos tanto do principal quanto do schema de teste habitual. O schema da medição inicial e o das novas medições finais receberam as mesmas migrations e um registro sintético por tabela. Antes e depois de cada execução, uma consulta pelo Prisma comparou todos os campos dos registros ordenados por ID. As comparações confirmaram a preservação dos dados. Os testes de restauração preexistente de `PUT` e `DELETE` foram exercitados nas duas tabelas. Contadores de `AUTO_INCREMENT` podem avançar durante rollbacks.
