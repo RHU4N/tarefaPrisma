@@ -1,0 +1,388 @@
+diff --git a/package.json b/package.json
+index 28f0892..c0f8c1b 100644
+--- a/package.json
++++ b/package.json
+@@ -4,7 +4,7 @@
+   "description": "",
+   "main": "index.js",
+   "scripts": {
+-    "test": "jest src/tests/ValidarProduto.test.js src/tests/validarUsuario.test.js src/tests/produtoRollback.test.js src/tests/usuarioRollback.test.js --runInBand",
++    "test": "jest src/tests/ValidarProduto.test.js src/tests/validarUsuario.test.js src/tests/produtoRollback.test.js src/tests/usuarioRollback.test.js src/tests/produtoController.test.js src/tests/usuarioController.test.js src/tests/server.test.js src/tests/prisma.test.js --runInBand",
+     "test:all": "jest --runInBand",
+     "test:unit": "jest src/tests/ValidarProduto.test.js src/tests/validarUsuario.test.js",
+     "test:clean": "jest src/tests/produto.test.js src/tests/usuario.test.js --runInBand",
+@@ -12,6 +12,9 @@
+     "dev": "npx nodemon src/server.js",
+     "prisma": "prisma"
+   },
++  "jest": {
++    "testPathIgnorePatterns": ["/node_modules/", "<rootDir>/docs/coverage/"]
++  },
+   "keywords": [],
+   "author": "",
+   "license": "ISC",
+diff --git a/src/tests/prisma.test.js b/src/tests/prisma.test.js
+new file mode 100644
+index 0000000..3f59363
+--- /dev/null
++++ b/src/tests/prisma.test.js
+@@ -0,0 +1,78 @@
++jest.mock("@prisma/client", () => ({ PrismaClient: jest.fn() }));
++
++const { PrismaClient } = require("@prisma/client");
++const urlPrincipal = "mysql://principal.invalid/base";
++const urlTeste = "mysql://teste.invalid/base_teste";
++
++beforeEach(() => {
++  PrismaClient.mockClear();
++  jest.replaceProperty(process, "env", { ...process.env, NODE_ENV: "test" });
++  delete process.env.DATABASE_URL;
++  delete process.env.DATABASE_URL_TEST;
++});
++
++afterEach(() => jest.restoreAllMocks());
++
++function carregarPrisma() {
++  let prisma;
++  jest.isolateModules(() => {
++    prisma = require("../config/prisma");
++  });
++  return prisma;
++}
++
++test.each([
++  ["usa DATABASE_URL_TEST em teste quando ambas existem", "test", urlPrincipal, urlTeste, urlTeste],
++  ["usa DATABASE_URL fora de teste mesmo quando há URL de teste", "production", urlPrincipal, urlTeste, urlPrincipal],
++  ["usa DATABASE_URL em teste quando falta URL de teste", "test", urlPrincipal, undefined, urlPrincipal],
++])("%s", (_cenario, ambiente, principal, teste, esperada) => {
++  process.env.NODE_ENV = ambiente;
++  process.env.DATABASE_URL = principal;
++  if (teste !== undefined) process.env.DATABASE_URL_TEST = teste;
++
++  const prisma = carregarPrisma();
++
++  expect(PrismaClient).toHaveBeenCalledTimes(1);
++  expect(PrismaClient).toHaveBeenCalledWith({ datasources: { db: { url: esperada } } });
++  expect(prisma).toBe(PrismaClient.mock.instances[0]);
++});
++
++test("constrói PrismaClient sem sobrescrever datasource quando faltam ambas as URLs", () => {
++  carregarPrisma();
++
++  expect(PrismaClient).toHaveBeenCalledTimes(1);
++  expect(PrismaClient).toHaveBeenCalledWith(undefined);
++});
++
++test("registra clientes independentes e remove apenas o identificador indicado", () => {
++  const { registrarTransacao, removerTransacao, obterTransacao } = carregarPrisma();
++  const primeira = { produto: {} };
++  const segunda = { usuario: {} };
++
++  registrarTransacao("primeira", primeira);
++  registrarTransacao("segunda", segunda);
++  expect(obterTransacao("primeira")).toBe(primeira);
++  expect(obterTransacao("segunda")).toBe(segunda);
++
++  removerTransacao("primeira");
++  removerTransacao("inexistente");
++  expect(obterTransacao("primeira")).toBeNull();
++  expect(obterTransacao("segunda")).toBe(segunda);
++});
++
++test("ignora registros incompletos e trata identificadores ausentes ou desconhecidos", () => {
++  const { registrarTransacao, removerTransacao, obterTransacao } = carregarPrisma();
++  const ativa = { produto: {} };
++
++  registrarTransacao("ativa", ativa);
++  registrarTransacao("ativa", null);
++  registrarTransacao("sem-cliente");
++  registrarTransacao(undefined, ativa);
++  removerTransacao();
++
++  expect(obterTransacao("ativa")).toBe(ativa);
++  expect(obterTransacao("sem-cliente")).toBeNull();
++  expect(obterTransacao("desconhecida")).toBeNull();
++  expect(obterTransacao()).toBeNull();
++  expect(obterTransacao("")).toBeNull();
++});
+diff --git a/src/tests/produtoController.test.js b/src/tests/produtoController.test.js
+new file mode 100644
+index 0000000..e07a4ae
+--- /dev/null
++++ b/src/tests/produtoController.test.js
+@@ -0,0 +1,118 @@
++const request = require("supertest");
++
++jest.mock("dotenv", () => ({ config: jest.fn() }));
++jest.mock("../config/prisma", () => ({
++  produto: {
++    findMany: jest.fn(),
++    findUnique: jest.fn(),
++    create: jest.fn(),
++    update: jest.fn(),
++    delete: jest.fn(),
++  },
++}));
++
++const app = require("../server");
++const { produto } = require("../config/prisma");
++const controller = require("../controllers/ProdutoController");
++
++const dados = { nome: " Mouse ", preco: "25.5", quantidade: "2" };
++const registro = { id: 7, nome: "Mouse", preco: 25.5, quantidade: 2, descricao: null };
++
++beforeEach(() => jest.resetAllMocks());
++afterEach(() => jest.restoreAllMocks());
++
++test("GET /produtos/:id retorna o registro correspondente ao ID numérico", async () => {
++  produto.findUnique.mockResolvedValueOnce(registro);
++
++  await request(app).get("/produtos/7").expect(200, registro);
++
++  expect(produto.findUnique).toHaveBeenCalledTimes(1);
++  expect(produto.findUnique).toHaveBeenCalledWith({ where: { id: 7 } });
++});
++
++test.each(["get", "put", "delete"])(
++  "%s /produtos/:id rejeita ID não numérico antes da consulta",
++  async (metodo) => {
++    await request(app)[metodo]("/produtos/invalido").send(dados)
++      .expect(400, { erro: "ID inválido" });
++
++    expect(produto.findUnique).not.toHaveBeenCalled();
++    expect(produto.update).not.toHaveBeenCalled();
++    expect(produto.delete).not.toHaveBeenCalled();
++  }
++);
++
++test.each(["get", "put", "delete"])(
++  "%s /produtos/:id retorna 404 para produto inexistente",
++  async (metodo) => {
++    produto.findUnique.mockResolvedValueOnce(null);
++
++    await request(app)[metodo]("/produtos/7").send(dados)
++      .expect(404, { erro: "Produto não encontrado" });
++
++    expect(produto.findUnique).toHaveBeenCalledWith({ where: { id: 7 } });
++    expect(produto.update).not.toHaveBeenCalled();
++    expect(produto.delete).not.toHaveBeenCalled();
++  }
++);
++
++test("PUT /produtos/:id rejeita preço inválido sem atualizar o registro", async () => {
++  produto.findUnique.mockResolvedValueOnce(registro);
++
++  await request(app).put("/produtos/7").send({ ...dados, preco: 0 })
++    .expect(400, { erro: "Preço deve ser maior que zero" });
++
++  expect(produto.findUnique).toHaveBeenCalledWith({ where: { id: 7 } });
++  expect(produto.update).not.toHaveBeenCalled();
++});
++
++test("POST /produtos grava descrição nula quando omitida e normaliza os dados", async () => {
++  produto.create.mockResolvedValueOnce(registro);
++
++  await request(app).post("/produtos").send(dados).expect(201, registro);
++
++  expect(produto.create).toHaveBeenCalledWith({
++    data: { nome: "Mouse", preco: 25.5, quantidade: 2, descricao: null },
++  });
++});
++
++test("PUT /produtos/:id substitui a descrição anterior por nulo quando omitida", async () => {
++  produto.findUnique.mockResolvedValueOnce({ ...registro, descricao: "Descrição anterior" });
++  produto.update.mockResolvedValueOnce(registro);
++
++  await request(app).put("/produtos/7").send(dados).expect(200, registro);
++
++  expect(produto.update).toHaveBeenCalledWith({
++    where: { id: 7 },
++    data: { nome: "Mouse", preco: 25.5, quantidade: 2, descricao: null },
++  });
++});
++
++test.each([
++  ["get", "/produtos", "findMany", "Erro ao buscar produtos"],
++  ["get", "/produtos/7", "findUnique", "Erro ao buscar produto"],
++  ["post", "/produtos", "create", "Erro ao criar produto"],
++  ["put", "/produtos/7", "update", "Erro ao atualizar produto"],
++  ["delete", "/produtos/7", "delete", "Erro ao deletar produto"],
++])("%s %s retorna 500 quando Prisma.%s falha", async (metodo, rota, operacao, mensagem) => {
++  const falha = new Error("Falha simulada no banco");
++  const log = jest.spyOn(console, "error").mockImplementation(() => {});
++  produto.findUnique.mockResolvedValue(registro);
++  produto[operacao].mockRejectedValueOnce(falha);
++
++  await request(app)[metodo](rota).send(dados).expect(500, { erro: mensagem });
++
++  expect(produto[operacao]).toHaveBeenCalledTimes(1);
++  expect(log).toHaveBeenCalledWith(falha);
++});
++
++test("listar usa o cliente padrão quando não há Prisma injetado na requisição", async () => {
++  produto.findMany.mockResolvedValueOnce([registro]);
++  const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
++
++  await controller.listar({}, res);
++
++  expect(produto.findMany).toHaveBeenCalledWith({ orderBy: { id: "asc" } });
++  expect(res.status).toHaveBeenCalledWith(200);
++  expect(res.json).toHaveBeenCalledWith([registro]);
++});
+diff --git a/src/tests/server.test.js b/src/tests/server.test.js
+new file mode 100644
+index 0000000..dd20d07
+--- /dev/null
++++ b/src/tests/server.test.js
+@@ -0,0 +1,55 @@
++const request = require("supertest");
++
++jest.mock("dotenv", () => ({ config: jest.fn() }));
++jest.mock("../config/prisma", () => ({
++  obterTransacao: jest.fn(),
++  produto: { findMany: jest.fn() },
++}));
++
++const prisma = require("../config/prisma");
++
++beforeEach(() => {
++  jest.resetAllMocks();
++  jest.replaceProperty(process, "env", { ...process.env });
++});
++
++afterEach(() => jest.restoreAllMocks());
++
++function carregarServidor() {
++  let app;
++  let listen;
++  jest.isolateModules(() => {
++    const express = require("express");
++    listen = jest.spyOn(express.application, "listen").mockImplementation((_porta, pronto) => {
++      pronto();
++    });
++    app = require("../server");
++  });
++  return { app, listen };
++}
++
++test("GET / retorna a mensagem da API e o módulo não inicia listener em teste", async () => {
++  process.env.NODE_ENV = "test";
++  const { app, listen } = carregarServidor();
++
++  await request(app).get("/").expect(200, "API de produtos funcionando");
++
++  expect(listen).not.toHaveBeenCalled();
++  expect(prisma.obterTransacao).not.toHaveBeenCalled();
++});
++
++test("fora de teste inicia na porta 3000 e desconsidera o cabeçalho transacional", async () => {
++  process.env.NODE_ENV = "production";
++  const log = jest.spyOn(console, "log").mockImplementation(() => {});
++  const { app, listen } = carregarServidor();
++  const produtos = [{ id: 1, nome: "Produto padrão" }];
++  prisma.produto.findMany.mockResolvedValueOnce(produtos);
++
++  expect(listen).toHaveBeenCalledTimes(1);
++  expect(listen).toHaveBeenCalledWith(3000, expect.any(Function));
++  expect(log).toHaveBeenCalledWith("Servidor rodando na porta 3000");
++  await request(app).get("/produtos").set("x-transaction-id", "ignorado")
++    .expect(200, produtos);
++  expect(prisma.obterTransacao).not.toHaveBeenCalled();
++  expect(prisma.produto.findMany).toHaveBeenCalledWith({ orderBy: { id: "asc" } });
++});
+diff --git a/src/tests/usuarioController.test.js b/src/tests/usuarioController.test.js
+new file mode 100644
+index 0000000..aa98bd5
+--- /dev/null
++++ b/src/tests/usuarioController.test.js
+@@ -0,0 +1,90 @@
++const request = require("supertest");
++
++jest.mock("dotenv", () => ({ config: jest.fn() }));
++jest.mock("../config/prisma", () => ({
++  usuario: {
++    findMany: jest.fn(),
++    findUnique: jest.fn(),
++    create: jest.fn(),
++    update: jest.fn(),
++    delete: jest.fn(),
++  },
++}));
++
++const app = require("../server");
++const { usuario } = require("../config/prisma");
++const controller = require("../controllers/UsuarioController");
++
++const dados = { nome: "Ana", telefone: "11912345678", email: "ana@example.test", senha: "exemplo123" };
++const registro = { id: 7, ...dados };
++
++beforeEach(() => jest.resetAllMocks());
++afterEach(() => jest.restoreAllMocks());
++
++test.each([
++  ["get", "invalido"],
++  ["get", "-1"],
++  ["get", "1.5"],
++  ["put", "0"],
++  ["delete", "-1"],
++])("%s /user/%s rejeita ID inválido antes da consulta", async (metodo, id) => {
++  await request(app)[metodo](`/user/${id}`).send(dados)
++    .expect(400, { error: "ID inválido" });
++
++  expect(usuario.findUnique).not.toHaveBeenCalled();
++  expect(usuario.update).not.toHaveBeenCalled();
++  expect(usuario.delete).not.toHaveBeenCalled();
++});
++
++test.each(["get", "put", "delete"])(
++  "%s /user/:id retorna 404 para usuário inexistente",
++  async (metodo) => {
++    usuario.findUnique.mockResolvedValueOnce(null);
++
++    await request(app)[metodo]("/user/7").send(dados)
++      .expect(404, { error: "Usuário não encontrado" });
++
++    expect(usuario.findUnique).toHaveBeenCalledWith({ where: { id: 7 } });
++    expect(usuario.update).not.toHaveBeenCalled();
++    expect(usuario.delete).not.toHaveBeenCalled();
++  }
++);
++
++test("PUT /user/:id rejeita e-mail inválido sem atualizar o registro", async () => {
++  usuario.findUnique.mockResolvedValueOnce(registro);
++
++  await request(app).put("/user/7").send({ ...dados, email: "invalido" })
++    .expect(400, { error: "O campo 'email' deve ser um endereço de e-mail válido." });
++
++  expect(usuario.findUnique).toHaveBeenCalledWith({ where: { id: 7 } });
++  expect(usuario.update).not.toHaveBeenCalled();
++});
++
++test.each([
++  ["get", "/user", "findMany", "Erro ao listar usuários"],
++  ["get", "/user/7", "findUnique", "Erro ao buscar usuário por ID"],
++  ["post", "/user", "create", "Erro ao criar usuário"],
++  ["put", "/user/7", "update", "Erro ao atualizar usuário"],
++  ["delete", "/user/7", "delete", "Erro ao deletar usuário"],
++])("%s %s retorna 500 quando Prisma.%s falha", async (metodo, rota, operacao, mensagem) => {
++  const falha = new Error("Falha simulada no banco");
++  const log = jest.spyOn(console, "error").mockImplementation(() => {});
++  usuario.findUnique.mockResolvedValue(registro);
++  usuario[operacao].mockRejectedValueOnce(falha);
++
++  await request(app)[metodo](rota).send(dados).expect(500, { error: mensagem });
++
++  expect(usuario[operacao]).toHaveBeenCalledTimes(1);
++  expect(log).toHaveBeenCalledWith(`${mensagem}:`, falha);
++});
++
++test("listarTodos usa o cliente padrão quando não há Prisma injetado na requisição", async () => {
++  usuario.findMany.mockResolvedValueOnce([registro]);
++  const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
++
++  await controller.listarTodos({}, res);
++
++  expect(usuario.findMany).toHaveBeenCalledWith({ orderBy: { id: "asc" } });
++  expect(res.status).toHaveBeenCalledWith(200);
++  expect(res.json).toHaveBeenCalledWith([registro]);
++});

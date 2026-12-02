@@ -1,0 +1,28 @@
+
+> api-prisma@1.0.0 test
+> jest src/tests/ValidarProduto.test.js src/tests/validarUsuario.test.js src/tests/produtoRollback.test.js src/tests/usuarioRollback.test.js --runInBand --coverage
+
+-----------------------|---------|----------|---------|---------|----------------------------------------------------
+File                   | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s                                  
+-----------------------|---------|----------|---------|---------|----------------------------------------------------
+All files              |   78.77 |       70 |   86.36 |   80.48 |                                                    
+ src                   |   89.65 |       75 |   33.33 |   89.65 |                                                    
+  server.js            |   89.65 |       75 |   33.33 |   89.65 | 38,48-49                                           
+ src/config            |   93.33 |    68.75 |     100 |     100 |                                                    
+  prisma.js            |   93.33 |    68.75 |     100 |     100 | 5-29                                               
+ src/controllers       |   67.71 |    52.38 |    92.3 |   69.67 |                                                    
+  ProdutoController.js |    61.9 |    45.45 |   83.33 |    61.9 | 18-19,25-43,70-71,83,91,97,112-113,124,132,140-141 
+  UsuarioController.js |   73.43 |       60 |     100 |   77.96 | 19-20,31,34-35,55-56,67,82-83,94,98-99             
+ src/routers           |     100 |      100 |     100 |     100 |                                                    
+  ProdutosRoutes.js    |     100 |      100 |     100 |     100 |                                                    
+  UsuarioRoutes.js     |     100 |      100 |     100 |     100 |                                                    
+ src/utils             |     100 |      100 |     100 |     100 |                                                    
+  validarProduto.js    |     100 |      100 |     100 |     100 |                                                    
+  validarUsuario.js    |     100 |      100 |     100 |     100 |                                                    
+-----------------------|---------|----------|---------|---------|----------------------------------------------------
+
+Test Suites: 4 passed, 4 total
+Tests:       40 passed, 40 total
+Snapshots:   0 total
+Time:        5.36 s, estimated 8 s
+Ran all test suites matching src/tests/ValidarProduto.test.js|src/tests/validarUsuario.test.js|src/tests/produtoRollback.test.js|src/tests/usuarioRollback.test.js.
